@@ -418,31 +418,107 @@ const XIU28=[
 const XIANG_INFO={"青龙":"东·青龙","玄武":"北·玄武","白虎":"西·白虎","朱雀":"南·朱雀"};
 const STAR_PRE=["","流光","璀璨","稀世","绝世","无双","神纹","圣辉","太古","至尊"]; // 星宿前缀（陛下例：稀世/绝世/至尊）
 const STAR_STAT_TXT={atk:"攻击力",def:"防御力",hp:"生命值",crit:"暴击率",spd:"速度"};
-/* 天书：第15格新道具（陛下提案）·6本任选1上阵·仙品起步5档·北斗叁以上掉落 */
+/* 天书：第15格新道具（陛下提案）·6本任选1上阵·仙品起步5档·北斗叁以上掉落
+   v3.2 效果下调：开战技仍有特色，但不再靠一本创世天书改写整场战斗 */
 const TIANSHU=[
-  {n:"苍龙万象图",eff:"shield", d:"开局获得护盾，护盾值=生命上限×{v}%，受到攻击优先扣除护盾",vals:[50,65,80,100,125]},
-  {n:"金帝焚焰录",eff:"atkUp",  d:"开战金帝威压：攻击+{v}%，持续3回合",vals:[20,30,40,55,70]},
-  {n:"玄冥镇岳经",eff:"stun",   d:"开战麻痹怪物2回合，麻痹期间怪物受伤+{v}%",vals:[20,30,40,55,70]},
-  {n:"周天引雷书",eff:"thunder",d:"周天雷音：每3回合引落天雷，造成{v}%攻击伤害",vals:[120,160,200,260,330]},
-  {n:"太阿诛邪卷",eff:"execute",d:"开战斩杀：对怪物造成其最大生命{v}%的真实伤害",vals:[15,18,22,27,33]},
-  {n:"菩提还神谱",eff:"killHeal",d:"菩提甘露：击杀怪物后回复{v}%生命",vals:[15,20,25,32,40]}];
-/* 星宿池品质硬分段（陛下定稿：壹灰绿蓝/贰紫橙红/叁神圣/肆混创）+北斗滑动窗口 */
-const POOL_Q=[[.35,.70,1],[.40,.80,1],[.65,1],[.80,1]], POOL_QBASE=[0,3,6,8];
-const BD_WIN=[[0,[.40,.75,1]],[1,[.40,.75,1]],[2,[.40,.75,1]],[3,[.40,.75,1]],[4,[.45,.80,1]],[5,[.40,.80,1]],[6,[.45,.80,1]],[8,[.80,1]]];
-const BOOK_Q=[null,null,[5],[5,6],[6],[6,7],[7,8],[8,9]]; // 北斗图→天书品质（壹贰不掉书）
-function rollPoolQ(pi){const r=Math.random(),t=POOL_Q[pi];for(let j=0;j<t.length;j++){if(r<t[j])return POOL_QBASE[pi]+j;}return POOL_QBASE[pi]+t.length-1;}
-function rollBDQ(bi){const t=BD_WIN[bi][1];for(let j=0;j<t.length;j++){if(Math.random()<t[j])return BD_WIN[bi][0]+j;}return BD_WIN[bi][0]+t.length-1;}
+  {n:"苍龙万象图",eff:"shield", d:"开局获得护盾，护盾值=生命上限×{v}%，受到攻击优先扣除护盾",vals:[16,20,24,30,36]},
+  {n:"金帝焚焰录",eff:"atkUp",  d:"开战金帝威压：攻击+{v}%，持续3回合",vals:[8,10,12,15,18]},
+  {n:"玄冥镇岳经",eff:"stun",   d:"开战麻痹怪物2回合，麻痹期间怪物受伤+{v}%",vals:[8,10,12,15,18]},
+  {n:"周天引雷书",eff:"thunder",d:"周天雷音：每3回合引落天雷，造成{v}%攻击伤害",vals:[36,46,58,72,90]},
+  {n:"太阿诛邪卷",eff:"execute",d:"开战斩杀：对怪物造成其最大生命{v}%的真实伤害",vals:[4,5,6,7,8]},
+  {n:"菩提还神谱",eff:"killHeal",d:"菩提甘露：击杀怪物后回复{v}%生命",vals:[4,5,6,8,10]}];
+/* v3.2 命星品质慢慢开放：高图仍以过渡品质为主，混沌少见，创世稀有。旧档分段见读档说明。 */
+const POOL_ROLL=[
+  {qs:[0,1,2], w:[50,35,15]},
+  {qs:[1,2,3,4], w:[22,38,28,12]},
+  {qs:[3,4,5,6], w:[24,36,28,12]},
+  {qs:[5,6,7,8,9], w:[38,36,16,9,1]}
+];
+const BD_ROLL=[
+  {qs:[0,1,2], w:[45,40,15]},
+  {qs:[1,2,3], w:[30,45,25]},
+  {qs:[2,3,4], w:[28,46,26]},
+  {qs:[3,4,5], w:[26,46,28]},
+  {qs:[4,5,6], w:[28,46,26]},
+  {qs:[5,6,7], w:[30,46,24]},
+  {qs:[6,7,8,9], w:[46,36,17,1]},
+  {qs:[6,7,8,9], w:[22,40,36,2]}
+];
+const BOOK_ROLL=[null,null,
+  {qs:[5], w:[100]},
+  {qs:[5,6], w:[70,30]},
+  {qs:[6,7], w:[72,28]},
+  {qs:[7], w:[100]},
+  {qs:[7,8], w:[78,22]},
+  {qs:[8,9], w:[98,2]}
+]; // 北斗图→天书品质（壹贰不掉书）
+const STAR_QMUL=[1,1.22,1.48,1.78,2.12,2.50,2.92,3.38,3.88,4.42];
+const STAR_CAP=100; // 命星攻/防/血加总后上限 +100%（强化精炼计入加总，顶满前仍有用）
+const STAR_SPD_CAP=80;
+const STAR_DROP_MOB=0.05, BOOK_DROP_MOB=0.006;
+function rollWeighted(tab){
+  let r=Math.random()*tab.w.reduce((a,b)=>a+b,0);
+  for(let j=0;j<tab.qs.length;j++){r-=tab.w[j]; if(r<=0)return tab.qs[j];}
+  return tab.qs[tab.qs.length-1];
+}
+function rollPoolQ(pi){return rollWeighted(POOL_ROLL[pi]);}
+function rollBDQ(bi){return rollWeighted(BD_ROLL[bi]);}
+function rollBookQ(bi){const t=BOOK_ROLL[bi];return t?rollWeighted(t):5;}
+function starPityNeed(i){ // 星宿线保底：按本地图最高档，创世图更长
+  if(i===15||i===23)return 2200;
+  if(i===22)return 1600;
+  if(i>=19)return 560;
+  if(i>=14)return 280;
+  return 120;
+}
+function starPityCap(i){
+  if(i<16)return POOL_ROLL[i-12].qs[POOL_ROLL[i-12].qs.length-1];
+  return BD_ROLL[i-16].qs[BD_ROLL[i-16].qs.length-1];
+}
+function starPityLeft(i){
+  if(!S.starPity)S.starPity={};
+  return Math.max(0, starPityNeed(i)-(S.starPity[i]||0));
+}
 function starName(it){ // 全名+前缀（高品质前缀·名字，凡品裸名）
   const base=it.kind==="bd"?BEIDOU[it.idx][0]:it.kind==="book"?TIANSHU[it.idx].n:XIU28[it.idx][1];
   return STAR_PRE[it.q]?STAR_PRE[it.q]+"·"+base:base;
 }
-function pushStarItem(kind,idx,q){ // 星宿/天书入袋：主属性踩装备词条底数
-  const lvl=S.lv, coe=kind==="bd"?1.2:kind==="book"?1:0.8;
-  const [lo,hi]=QRANGE[q];
+function starItemValue(kind,q,lvl,roll){ // 命星自用数值，不再借用装备词条 QRANGE
+  if(kind==="book")return 0;
+  const coe=kind==="bd"?1.35:1;
+  const growth=1+(lvl||1)*0.0025; // 放缓等级成长：160级约×1.40，旧公式约×2.28
+  const jitter=0.92+(roll==null?Math.random():roll)*0.16;
+  return Math.max(1,Math.round(1.85*STAR_QMUL[q]*growth*coe*jitter));
+}
+function starStatOf(it){
+  if(!it||it.kind==="book")return null;
+  return it.kind==="bd"?BEIDOU[it.idx][1]:XIU28[it.idx][2];
+}
+function recalcStarItem(it,force){ // 旧档 v 已写死：按品质/等级/种类重算，强化精炼与位置保留
+  if(!it||!it.kind)return;
+  it.stat=starStatOf(it);
+  if(it.kind==="book"){it.v=0; it.starVer=2; return;}
+  if(!force&&it.starVer===2&&it.v)return;
+  it.v=starItemValue(it.kind,it.q,it.lvl||S.lv,0.5);
+  it.starVer=2;
+}
+function migrateStarSave(){
+  if(!S)return;
+  const bag=S.starBag||[];
+  bag.forEach(it=>recalcStarItem(it));
+  if(S.starOn){
+    (S.starOn.bd||[]).forEach(it=>recalcStarItem(it));
+    (S.starOn.xiu||[]).forEach(it=>recalcStarItem(it));
+    if(S.starOn.book)recalcStarItem(S.starOn.book);
+  }
+  if(!S.starPity)S.starPity={};
+  S.starFormula=2;
+}
+function pushStarItem(kind,idx,q){ // 星宿/天书入袋：命星自用成长曲线
+  const lvl=S.lv;
   const stat=kind==="bd"?BEIDOU[idx][1]:kind==="book"?null:XIU28[idx][2];
-  const base=stat==="crit"||stat==="spd"?10:8;
-  const v=Math.round(base*(lo+Math.random()*(hi-lo))*(1+lvl*0.008)*coe);
-  S.starBag.push({kind,idx,q,lvl,v,stat}); // stat 必须入档：calcStats 乘区依赖
+  const v=starItemValue(kind,q,lvl);
+  S.starBag.push({kind,idx,q,lvl,v,stat,starVer:2}); // stat 必须入档：calcStats 乘区依赖
 }
 function starSellPrice(it){return Math.round(QATK[it.q][0]*QPOW[it.q]*(it.kind==="book"?0.15:0.05))+it.lvl;}
 /* ================= v3.1 强化精炼系统（第三循环·陛下定稿） =================
@@ -474,6 +550,7 @@ function newGame(){
      starOn:{bd:[null,null,null,null,null,null,null], xiu:[null,null,null,null,null,null,null], book:null}, // 北斗7主星位+出战7宿位+天书槽
      starBag:[],     // 星宿/天书背包（未上阵）
      starUnlock:{pool:0, bd:0}, // 已解锁张数：星宿池(深渊25层起步) / 北斗(创世回廊通关起步)
+     starPity:{}, starFormula:2, // v3.2 星宿保底计数 / 命星数值版本
      marrow:0, stardust:0}; // v3.1 强化材料：星髓 / 精炼材料：周天星砂
   SLOTS.forEach(s=>S.equip[s]=null);
 }
@@ -512,16 +589,18 @@ function calcStats(){
   st.atk=Math.round(st.atk*(1+st.atkPct/100));
   st.def=Math.round(st.def*(1+st.defPct/100));
   st.hp=Math.round(st.hp*(1+st.hpPct/100));
-  /* ===== v3.0 星宿独立乘区（不吃装备150%cap）：主星逐星独立乘、宿按象加总单次乘 ===== */
-  let bdAtk=1,bdDef=1,bdHp=1,bdSpd=0;
-  for(const s2 of S.starOn.bd){if(!s2)continue;const mm=1+(s2.v/100)*enhMul(s2), sst=s2.stat||BEIDOU[s2.idx][1]; // stat 兜底：兼容早期掉落档；强化乘数接入
-    if(sst==="atk")bdAtk*=mm; else if(sst==="def")bdDef*=mm; else if(sst==="hp")bdHp*=mm; else bdSpd+=s2.v*enhMul(s2);}
-  const xSum={atk:0,def:0,hp:0,crit:0,spd:0};
-  for(const x of S.starOn.xiu){if(!x)continue;xSum[x.stat||XIU28[x.idx][2]]+=x.v*enhMul(x);}
-  bdAtk*=1+xSum.atk/100; bdDef*=1+xSum.def/100; bdHp*=1+xSum.hp/100;
-  st.atk=Math.round(st.atk*bdAtk); st.def=Math.round(st.def*bdDef); st.hp=Math.round(st.hp*bdHp);
-  st.spd+=bdSpd+xSum.spd; st.crit=clamp(st.crit+xSum.crit,0,85);
-  st.starMul={atk:bdAtk,def:bdDef,hp:bdHp}; // 展示用
+  /* ===== v3.2 命星乘区：北斗与二十八宿同属性先加总，再乘一次；强化精炼计入加总；攻防血上限 +100% ===== */
+  const starSum={atk:0,def:0,hp:0,crit:0,spd:0};
+  for(const s2 of (S.starOn&&S.starOn.bd)||[]){if(!s2)continue;const sst=s2.stat||BEIDOU[s2.idx][1];
+    starSum[sst]=(starSum[sst]||0)+s2.v*enhMul(s2);}
+  for(const x of (S.starOn&&S.starOn.xiu)||[]){if(!x)continue;const xst=x.stat||XIU28[x.idx][2];
+    starSum[xst]=(starSum[xst]||0)+x.v*enhMul(x);}
+  const starAtk=1+Math.min(STAR_CAP,starSum.atk)/100;
+  const starDef=1+Math.min(STAR_CAP,starSum.def)/100;
+  const starHp=1+Math.min(STAR_CAP,starSum.hp)/100;
+  st.atk=Math.round(st.atk*starAtk); st.def=Math.round(st.def*starDef); st.hp=Math.round(st.hp*starHp);
+  st.spd+=Math.min(STAR_SPD_CAP,starSum.spd); st.crit=clamp(st.crit+starSum.crit,0,85);
+  st.starMul={atk:starAtk,def:starDef,hp:starHp}; // 展示用
   st.crit=clamp(st.crit+st.critAdd,0,85);
   st.critD=clamp(st.critD,100,400);
   st.dmgUp=clamp(st.dmgUp,0,200);
@@ -638,9 +717,9 @@ function itemScore(it){
   return s;
 }
 /* ================= 副本（怪物锚定"穿当前主流品质的预期玩家"） ================= */
-const ANCHOR_Q=[-1,1,2,3,4,5,5,6,6,7,8,9, 9,9,9,9, 9,9,9,9,9,9,9,9]; // 星宿线12张全锚创世玩家（陛下要求：难度超副本12）
-const STAR_K=[2.8,3.4,4.1,4.9, 4.4,5.1,5.9,6.8,7.8,9.0,10.3,11.8];   // 星宿池4+北斗8 难度系数（>副本12的2.49，越上越难）
-function dgK(i){return i<12?1+i*0.135:STAR_K[i-12];}                  // 装备线：1.0→2.49 / 星宿线：2.8→11.8
+const ANCHOR_Q=[-1,1,2,3,4,5,5,6,6,7,8,9, 9,9,9,9, 9,9,9,9,9,9,9,9]; // 装备线仍按原锚；星宿线改走 starAnchorPlayer
+const STAR_K=[1.32,1.70,2.38,2.78, 2.32,2.46,2.58,2.74,2.90,3.08,3.18,3.14]; // 星宿线按真实创世装重锚：前图可进，后图要靠命星
+function dgK(i){return i<12?1+i*0.135:STAR_K[i-12];}                  // 装备线：1.0→2.49 不改 / 星宿线另表
 function expectedPlayer(L,q){
   const b={hp:80+L*22,atk:8+L*5,def:3+L*3};
   if(q<0)return{hp:Math.round(b.hp*1.2),atk:Math.round(b.atk*1.2),def:Math.round(b.def*1.2)};
@@ -650,8 +729,12 @@ function expectedPlayer(L,q){
   b.def+=A*mul*(6*0.12+0.15);// 6防具+副手防御
   return {hp:Math.round(b.hp*1.6),atk:Math.round(b.atk*1.6),def:Math.round(b.def*1.3)}; // 词条平均收益
 }
+function starAnchorPlayer(L){ // 实测创世毕业装、不带命星：Lv160 约攻28.2万/血128万/防15.5万
+  const s=L/160;
+  return {atk:Math.round(282400*s), hp:Math.round(1281000*s), def:Math.round(154900*s)};
+}
 function mobStat(i){
-  const L=DUNGEONS[i].rec, k=dgK(i), e=expectedPlayer(L,ANCHOR_Q[i]);
+  const L=DUNGEONS[i].rec, k=dgK(i), e=i<12?expectedPlayer(L,ANCHOR_Q[i]):starAnchorPlayer(L);
   return {name:DUNGEONS[i].mob[R(3)],lv:Math.max(1,L+R(3)),
     hp:Math.round(e.atk*2.2*k),
     atk:Math.round(e.hp*0.05*Math.sqrt(k)),
@@ -689,7 +772,7 @@ function dropPotion(){
   }
 }
 function pityRemainText(i){
-  if(i>=12)return `当前星宿副本【${DUNGEONS[i].name}】无装备保底轨道`;
+  if(i>=12)return `当前星宿副本【${DUNGEONS[i].name}】距 ${QNAMES[starPityCap(i)]} 保底还有 ${starPityLeft(i)} 次`;
   if(i===11)return `当前副本【${DUNGEONS[i].name}】无双轨保底（毕业图专用掉落）`;
   const p=S.pityP[i]||0,o=S.pityO[i]||0;
   return `当前副本【${DUNGEONS[i].name}】距下次紫保底还有 ${Math.max(0,PITY_PURPLE(i)-p)} 次 · 距下次橙保底还有 ${Math.max(0,PITY_ORANGE(i)-o)} 次`;
@@ -860,14 +943,32 @@ function checkStarUnlock(){ // 静态条件自动解锁（load/深渊里程碑�
     toast("北斗副本开启！");
   }
 }
-function starMobWin(){ // 星宿图小怪：星宿大随机混掉+杂项
+function starDropOne(i,qForce){ // 掉一件本地图命星；qForce 用于保底
+  const kind=i<16?"x28":"bd";
+  const q=qForce!=null?qForce:(i<16?rollPoolQ(i-12):rollBDQ(i-16));
+  pushStarItem(kind, kind==="x28"?R(28):R(7), q);
+  if(!S.starPity)S.starPity={};
+  if(q>=starPityCap(i))S.starPity[i]=0;
+  const it=S.starBag[S.starBag.length-1];
+  blog(`掉落命星：<span class="${QCOLOR[it.q]}">${starName(it)}（${QNAMES[it.q]}）</span>`,"sys");
+  if(it.q>=8)toast(`🌌 ${QNAMES[it.q]}命星：${starName(it)}！`);
+  return it;
+}
+function starMobWin(){ // 星宿图小怪：命星掉落+保底+杂项
   const i=S.dg;
-  if(i<16){ // 星宿池：28宿混合大随机
-    if(Math.random()<0.22){pushStarItem("x28",R(28),rollPoolQ(i-12));}
-  }else{ // 北斗：7星混合大随机+叁以上天书
-    if(Math.random()<0.22){pushStarItem("bd",R(7),rollBDQ(i-16));}
-    const bqi=BOOK_Q[i-16];
-    if(bqi&&Math.random()<0.03){pushStarItem("book",R(6),bqi[R(bqi.length)]);}
+  if(!S.starPity)S.starPity={};
+  S.starPity[i]=(S.starPity[i]||0)+1;
+  const pityHit=S.starPity[i]>=starPityNeed(i);
+  if(pityHit){
+    starDropOne(i, starPityCap(i));
+    blog(`【命星保底】连续未出 ${QNAMES[starPityCap(i)]}，本次必出。`,"sys");
+  }else if(Math.random()<STAR_DROP_MOB){
+    starDropOne(i);
+  }
+  if(i>=16&&BOOK_ROLL[i-16]&&Math.random()<BOOK_DROP_MOB){
+    pushStarItem("book",R(6),rollBookQ(i-16));
+    const bk=S.starBag[S.starBag.length-1];
+    blog(`掉落天书：<span class="${QCOLOR[bk.q]}">${starName(bk)}（${QNAMES[bk.q]}）</span>`,"sys");
   }
   if(Math.random()<0.15){dropPotion();}
   if(Math.random()<0.03){S.stones++;blog("拾获【重铸石】×1","sys");}
@@ -889,13 +990,15 @@ function starBossWin(){ // 星宿图BOSS：首杀大奖+必掉星宿/天书+逐�
     toast("已首杀副本：重复挑战不再推进");
   }
   if(i<16){
-    pushStarItem("x28",R(28),rollPoolQ(i-12));
+    starDropOne(i);
     blog(`—— ${dg.boss} 献上一枚星宿！——`,"sys");
   }else{
-    pushStarItem("bd",R(7),rollBDQ(i-16));
-    const bqi=BOOK_Q[i-16];
-    if(bqi){pushStarItem("book",R(6),bqi[R(bqi.length)]);blog(`—— ${dg.boss} 献上星辰与天书！——`,"sys");}
-    else blog(`—— ${dg.boss} 献上星辰！——`,"sys");
+    starDropOne(i);
+    if(BOOK_ROLL[i-16]){
+      pushStarItem("book",R(6),rollBookQ(i-16));
+      const bk=S.starBag[S.starBag.length-1];
+      blog(`—— ${dg.boss} 献上星辰与天书 <span class="${QCOLOR[bk.q]}">${starName(bk)}（${QNAMES[bk.q]}）</span>！——`,"sys");
+    }else blog(`—— ${dg.boss} 献上星辰！——`,"sys");
   }
   if(Math.random()<0.3){const n=1+R(2);S.stones+=n;blog(`BOSS额外掉落【重铸石】×${n}`,"sys");}
   S.marrow=(S.marrow||0)+3;blog(`BOSS掉落【星髓】×3`,"sys"); // v3.1 强化材料
@@ -1090,8 +1193,8 @@ function updateFarmStat(){
     if(banner){banner.classList.add("on");bannerText.textContent=`刷本中… 无尽深渊 第${S.abF.floor}层`;bannerSide.textContent=`本轮击杀 ${sessionKills}`;}
     return;
   }
-  if(S.dg>=12){ // 星宿线：无保底轨道，显示收集数
-    $("farmStat").textContent=timer?`星宿副本刷本中：${DUNGEONS[S.dg].name} · 行囊 ${S.starBag.length} 件`:"未在刷本";
+  if(S.dg>=12){ // 星宿线：显示命星保底与收集数
+    $("farmStat").textContent=timer?`星宿副本刷本中：${DUNGEONS[S.dg].name} · ${QNAMES[starPityCap(S.dg)]}保底 ${S.starPity&&S.starPity[S.dg]||0}/${starPityNeed(S.dg)} · 行囊 ${S.starBag.length} 件`:"未在刷本";
     $("farmTitle").textContent=timer?`战斗日志 · ${DUNGEONS[S.dg].name}`:"战斗日志";
     if(banner){
       banner.classList.toggle("on",!!timer);
@@ -1135,13 +1238,13 @@ function renderDungeons(){
     </div></div>`;
 }
 /* ================= v3.0 星宿渲染 ================= */
-const POOL_SEG_TXT=["掉落：凡/灵/玄 · 28宿大随机","掉落：地/天/仙 · 28宿大随机","掉落：神/圣 · 28宿大随机","掉落：混沌/创世 · 28宿大随机"];
-const BD_SEG_TXT=["品质窗：凡灵玄","品质窗：灵玄地","品质窗：玄地天","品质窗：地天仙","品质窗：天仙神","品质窗：仙神圣","品质窗：神圣混","品质窗：混沌创世"];
+const POOL_SEG_TXT=["掉落：凡/灵/玄 · 28宿大随机","掉落：灵/玄/地/天 · 28宿大随机","掉落：地/天/仙/神 · 28宿大随机","掉落：仙/神/圣/混沌 · 创世稀有"];
+const BD_SEG_TXT=["品质窗：凡灵玄","品质窗：灵玄地","品质窗：玄地天","品质窗：地天仙","品质窗：天仙神","品质窗：仙神圣","品质窗：神圣混 · 创世稀有","品质窗：神/圣/混沌 · 创世稀有"];
 function renderStarMaps(){
   const bdCards=[],poolCards=[];
   for(let i=12;i<24;i++){
     const d=DUNGEONS[i],un=starUnlocked(i),cur=S.dg===i;
-    const seg=i<16?POOL_SEG_TXT[i-12]:BD_SEG_TXT[i-16]+(i-16>=2?" · 天书掉落":"");
+    const seg=(i<16?POOL_SEG_TXT[i-12]:BD_SEG_TXT[i-16]+(i-16>=2?" · 天书掉落":""))+` · ${QNAMES[starPityCap(i)]}保底 ${starPityLeft(i)}`;
     const lockHint=i<16?(i===12?"[深渊25层解锁]":"[星宿池逐图推进解锁]"):(i===16?"[通关创世回廊解锁]":"[北斗逐图推进解锁]");
     const card=`<div class="dg ${un?'':'lock'} ${cur?'current':''}">
       <div class="head"><b>${un?'':'[锁] '}${d.name}</b><span class="cmp">推荐 Lv.${d.rec}</span></div>
@@ -1176,13 +1279,13 @@ function starCardHtml(it){
   const isBD=it.kind==="bd", isBook=it.kind==="book";
   const xi=isBD?"":isBook?"":XIU28[it.idx][0];
   const xiang=isBD?"北斗·主星":isBook?"天书":XIANG_INFO[xi];
-  const kindTxt=isBD?"北斗七星 · 主星位（逐星独立乘区）":isBook?"天书 · 任选一本上阵":"二十八星宿 · 出战位（同象加总乘区）";
+  const kindTxt=isBD?"北斗七星 · 主星位（同属性与星宿加总后乘一次）":isBook?"天书 · 任选一本上阵":"二十八星宿 · 出战位（同属性与北斗加总乘区）";
   return `<h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
     <span class="${QCOLOR[it.q]}">${starName(it)}</span>
     <span class="tag" style="white-space:nowrap;">${xiang}</span></h2>
   <div class="cmp" style="margin-bottom:6px;">${kindTxt} · ${QNAMES[it.q]} · Lv.${it.lvl}</div>
   <div class="affix" style="color:var(--ink)">◆ ${starStatHtml(it)}</div>
-  <div class="affix cmp">${isBook?"第15格·开局技生效（装备/星宿/深渊全线生效）":"星宿属性走独立乘区，不受装备词条封顶影响"}</div>`;
+  <div class="affix cmp">${isBook?"第15格·开局技生效（装备/星宿/深渊全线生效）":"命星同属性加总后乘一次，攻防血加成上限 +100%"}</div>`;
 }
 /* 星宿数值对比（陛下反馈补装）：主星对同名位 / 宿对同属性出战位 / 书对当前天书——同属性内比 v，一眼分高低 */
 function cmpStarHtml(it){
@@ -1917,12 +2020,14 @@ function load(){
     if(d){
       // v2.1a字段修补：老档缺省合并+NaN清理（防undefined传染）
       S=Object.assign({stones:0,stamBuyCnt:0,buffDrop:0,buffXp:0,abyssBest:0,abF:null,stoneInv:{},vouchers:0,playerName:"勇者",titlesOwned:[],titlesOn:"",rwCount:0,cosmetics:{},fashionsOwned:[],fashionOn:"",renameCount:0,
-        starOn:{bd:[null,null,null,null,null,null,null],xiu:[null,null,null,null,null,null,null],book:null},starBag:[],starUnlock:{pool:0,bd:0},marrow:0,stardust:0},JSON.parse(d));
+        starOn:{bd:[null,null,null,null,null,null,null],xiu:[null,null,null,null,null,null,null],book:null},starBag:[],starUnlock:{pool:0,bd:0},starPity:{},starFormula:2,marrow:0,stardust:0},JSON.parse(d));
       // v3.0 字段结构修补：老档合并后确保星宿槽位/袋子的形状完整
       if(!S.starOn||!S.starOn.bd)S.starOn={bd:[null,null,null,null,null,null,null],xiu:[null,null,null,null,null,null,null],book:null};
       if(!S.starOn.xiu)S.starOn.xiu=[null,null,null,null,null,null,null];
       if(!Array.isArray(S.starBag))S.starBag=[];
       if(!S.starUnlock)S.starUnlock={pool:0,bd:0};
+      if(!S.starPity)S.starPity={};
+      migrateStarSave(); // 旧命星按新公式重算 v，强化/精炼/上阵位置/背包/解锁保留
       // NaN在JSON序列化中变null——null/NaN双查
       if(S.gold===null||isNaN(S.gold)){S.gold=50000;
         setTimeout(()=>{toast("存档金币数据损坏——赔礼50000金币！");blog("【系统】检测到存档金币损坏，已赔礼50000金币","sys");},800);}
@@ -1936,6 +2041,7 @@ function toast(m){const t=$("toast");t.textContent=m;t.style.opacity=1;setTimeou
 /* ================= 启动 ================= */
 const isNewGame=!load();
 if(isNewGame){newGame();blog("欢迎来到《爆装勇者》v3.0！点【开始刷本】即可自动刷当前副本。首次进入会自动开始刷【废弃矿洞】。","sys");}
+else migrateStarSave();
 checkPet();checkTitles();checkStarUnlock();if(S.cosmetics&&S.cosmetics.theme)applyTheme(S.cosmetics.theme);
 const st0=calcStats();if(!S.hp||S.hp>st0.hp)S.hp=st0.hp;
 renderAll();renderLog();applyTab("dungeon");
