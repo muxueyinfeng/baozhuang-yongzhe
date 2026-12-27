@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%238B4513'/%3E%3Cpath d='M16 6v20M8 16h16' stroke='%23F5F5F0' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='3.2' fill='%23F5F5F0'/%3E%3C/svg%3E" type="image/svg+xml">
 <title>爆装勇者 v3.0 · 命星系统</title>
 <style>
   :root{
@@ -30,7 +32,7 @@
   button.primary{background:var(--accent); color:#fff; border-color:var(--accent);}
   button.danger{background:#8c2f24; color:#fff; border-color:#8c2f24;}
   button:disabled{opacity:.4;}
-  .tabs{display:flex; gap:6px; margin-bottom:10px; position:sticky; top:0; background:var(--bg); padding:4px 0; z-index:5;}
+  .tabs{display:flex; gap:6px; margin-bottom:10px; position:sticky; top:42px; background:var(--bg); padding:4px 0; z-index:5;}
   .tabs button{flex:1;}
   .tabs button.on{background:var(--accent); color:#fff;}
   .log{height:200px; overflow-y:auto; font-size:13.5px; background:rgba(255,255,255,.4);
@@ -117,11 +119,45 @@
     color:#fff; padding:8px 16px; border-radius:20px; font-size:14px; z-index:99; opacity:0; transition:opacity .3s; pointer-events:none;}
   .powerTag{font-size:13px; color:var(--accent);}
   .badge{display:inline-block; font-size:11px; border:1px solid var(--blue); color:var(--blue); border-radius:10px; padding:0 6px; margin-left:6px;}
+  .farm-banner{position:sticky; top:0; z-index:6; margin:0 0 8px; padding:8px 12px; border:1px solid #c9c4b8; border-radius:8px;
+    background:rgba(255,255,255,.82); font-size:14px; display:flex; justify-content:space-between; gap:8px; align-items:center;}
+  .farm-banner.on{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent);}
+  .farm-banner .pulse{display:inline-block; width:8px; height:8px; border-radius:50%; background:#b8b2a2; margin-right:6px;}
+  .farm-banner.on .pulse{background:#228B22; animation:pulseDot 1.2s ease-in-out infinite;}
+  @keyframes pulseDot{0%,100%{opacity:.35; transform:scale(.85);} 50%{opacity:1; transform:scale(1.15);}}
+  .start-cta{text-align:center; padding:8px 4px 4px;}
+  .start-cta .big{font-size:20px; padding:14px 28px; min-width:220px; letter-spacing:2px;}
+  .hint{font-size:13px; color:#6d6455; background:rgba(139,69,19,.06); border:1px dashed #c9c4b8; border-radius:6px; padding:6px 8px; margin:6px 0;}
+  .pity-remain{font-size:13px; color:var(--blue); margin:4px 0 2px;}
+  .log{height:min(42vh,380px);}
+  .log p.log-new{animation:logFlash 1.15s ease-out; border-radius:4px;}
+  @keyframes logFlash{0%{background:rgba(139,69,19,.22);} 100%{background:transparent;}}
+  .layout-main{display:block;}
+  .col-right{display:block;}
+  @media (max-width:1099px){
+    #logPanel{position:sticky; bottom:0; z-index:4; background:var(--bg); padding-bottom:2px;}
+    .log{height:min(34vh,300px);}
+  }
+  @media (min-width:1100px){
+    body{max-width:1280px;}
+    .layout-main{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(340px,.9fr); gap:12px; align-items:start;}
+    .col-left .log, .col-right .log{height:min(48vh,460px);}
+    #logPanel{position:sticky; top:86px;}
+    .modal .box{max-width:860px;}
+    .tabs button[data-tab="hero"], .tabs button[data-tab="bag"]{opacity:.72;}
+  }
+  body[data-theme="night"] .farm-banner{background:rgba(30,30,48,.9); border-color:#3a3a5e;}
+  body[data-theme="night"] .hint{background:rgba(184,134,11,.08); border-color:#3a3a5e; color:#b7b1a4;}
+  body[data-theme="night"] #logPanel{background:#12121c;}
+  body[data-theme="night"] .log p.log-new{animation-name:logFlashNight;}
+  @keyframes logFlashNight{0%{background:rgba(184,134,11,.28);} 100%{background:transparent;}}
 </style>
 </head>
 <body>
 <h1>爆装勇者</h1>
 <div class="sub">v3.0 · 命星系统 · 北斗七星+二十八星宿+天书 · 星宿池/北斗副本 · 创世回廊毕业图爆率重制</div>
+
+<div class="farm-banner" id="farmBanner"><span><i class="pulse"></i><span id="farmBannerText">未在刷本</span></span><span class="cmp" id="farmBannerSide"></span></div>
 
 <div class="tabs">
   <button data-tab="dungeon" class="on">副本</button>
@@ -130,29 +166,17 @@
   <button data-tab="bag">装备背包</button>
 </div>
 
-<!-- ===== 星宿页（v3.0 命星系统）===== -->
-<div id="tab-star" class="hidden">
-  <div class="panel">
-    <h2>北斗副本 · 七星与天书专属</h2>
-    <div id="bdMaps"></div>
-  </div>
-  <div class="panel">
-    <h2>星宿池 · 二十八宿专属</h2>
-    <div id="poolMaps"></div>
-  </div>
-  <div class="panel" id="petPanel">
-    <h2>灵宠 · 双人作战</h2>
-    <div id="petBody"></div>
-  </div>
-</div>
-
+<div class="layout-main" id="layoutMain">
+<div class="col-left">
 <!-- ===== 副本页 ===== -->
 <div id="tab-dungeon">
-  <div class="panel">
-    <h2>副本列表</h2>
-    <div id="dgList"></div>
+  <div class="panel start-cta" id="startCtaPanel">
+    <h2>开始冒险</h2>
+    <p class="cmp" style="margin-bottom:8px;">当前副本：<b id="startDgName">废弃矿洞</b>。点下方大按钮即可自动刷怪。</p>
+    <button class="primary big" id="btnStart">开始刷本</button>
+    <div class="hint" id="startHint"></div>
   </div>
-  <div class="panel">
+  <div class="panel" id="logPanel">
     <h2 id="farmTitle">战斗日志</h2>
     <div class="row" style="justify-content:space-between; margin-bottom:4px;">
       <span class="stat" id="farmStat">未在刷本</span>
@@ -164,8 +188,14 @@
     <div class="bar hp" id="hpWrap" style="display:none;"><i id="hpBar"></i></div>
     <div class="log" id="battleLog"></div>
   </div>
+  <div class="panel">
+    <h2>副本列表</h2>
+    <div id="dgList"></div>
+  </div>
+</div>
 </div>
 
+<div class="col-right">
 <!-- ===== 角色页 ===== -->
 <div id="tab-hero" class="hidden">
   <div class="panel">
@@ -176,6 +206,8 @@
       <span class="stat">经验 <span id="pXp">0/100</span></span>
     </div>
     <div class="bar xp"><i id="pXpBar" style="width:0%"></i></div>
+    <div class="pity-remain" id="heroPity"></div>
+    <div class="hint hidden" id="heroHint"></div>
     <div class="row" id="pStats"></div>
     <div style="margin-top:6px;" class="row">
       <span class="stat powerTag">综合战力：<b id="pPower">0</b></span>
@@ -209,6 +241,8 @@
 <div id="tab-bag" class="hidden">
   <div class="panel">
     <h2>背包 <span class="cmp" id="bagCount"></span></h2>
+    <div class="pity-remain" id="bagPity"></div>
+    <div class="hint hidden" id="bagHint"></div>
     <div class="row" style="margin-bottom:4px;">
       <button onclick="sellJunk()">一键出售 灰/绿</button>
       <button onclick="sellJunk(2)">一键出售 灰/绿/蓝</button>
@@ -224,6 +258,24 @@
       <span class="stat cmp" id="buffState"></span>
     </div>
     <div id="bagList"></div>
+  </div>
+</div>
+</div>
+</div>
+
+<!-- ===== 星宿页（v3.0 命星系统）===== -->
+<div id="tab-star" class="hidden">
+  <div class="panel">
+    <h2>北斗副本 · 七星与天书专属</h2>
+    <div id="bdMaps"></div>
+  </div>
+  <div class="panel">
+    <h2>星宿池 · 二十八宿专属</h2>
+    <div id="poolMaps"></div>
+  </div>
+  <div class="panel" id="petPanel">
+    <h2>灵宠 · 双人作战</h2>
+    <div id="petBody"></div>
   </div>
 </div>
 
@@ -623,7 +675,30 @@ function bookOnStart(){
   else if(t.eff==="stun"){fight.stun=2;fight.stunDmg=v;blog(`【${t.n}】玄冥镇岳：${m.name} 被麻痹 2 回合！`,"sys");}
   else if(t.eff==="execute"){const d=Math.max(1,Math.round(m.hp*v/100));m.hp=Math.max(1,m.hp-d);blog(`【${t.n}】太阿出鞘：斩出 <span class="crit">${d}</span> 点真实伤害！`,"sys");}
 }
-function blog(msg,cls){S.log.push(`<p class="${cls||''}">${msg}</p>`);if(S.log.length>250)S.log.shift();renderLog();}
+let sessionKills=0, farmPotGot=0, farmPotLogAt=-1;
+function blog(msg,cls){S.log.push(`<p class="${cls||''}">${msg}</p>`);if(S.log.length>250){S.log.shift();if(farmPotLogAt>=0)farmPotLogAt--;}renderLog();}
+function dropPotion(){
+  S.pot++;
+  farmPotGot++;
+  const html=`<p class="sys">拾获【治疗药水】×${farmPotGot}</p>`;
+  if(farmPotLogAt>=0&&farmPotLogAt<S.log.length&&String(S.log[farmPotLogAt]).includes("拾获【治疗药水】")){
+    S.log[farmPotLogAt]=html;renderLog();
+  }else{
+    blog(`拾获【治疗药水】×${farmPotGot}`,"sys");
+    farmPotLogAt=S.log.length-1;
+  }
+}
+function pityRemainText(i){
+  if(i>=12)return `当前星宿副本【${DUNGEONS[i].name}】无装备保底轨道`;
+  if(i===11)return `当前副本【${DUNGEONS[i].name}】无双轨保底（毕业图专用掉落）`;
+  const p=S.pityP[i]||0,o=S.pityO[i]||0;
+  return `当前副本【${DUNGEONS[i].name}】距下次紫保底还有 ${Math.max(0,PITY_PURPLE(i)-p)} 次 · 距下次橙保底还有 ${Math.max(0,PITY_ORANGE(i)-o)} 次`;
+}
+function earlyEnhanceHint(){
+  if(S.lv>=30&&(S.marrow||0)>0)return "";
+  const c=enhanceCost({q:0,enh:0});
+  return `前期提示：强化费用未改。凡品强化 +1 需金币 ${c.gold}、星髓 ×${c.marrow}。星髓来自星宿副本（深渊 25 层或通关创世回廊后开启），装备副本不掉星髓。`;
+}
 function effHit(st){const m=fight.mob;return clamp(88+(st.spd-m.spd)*0.4+st.hitAdd,60,99);}
 function effDodge(st){const m=fight.mob;return clamp(6+(st.spd-m.spd)*0.4+st.dodgeAdd,0,45);}
 function hitMob(st){
@@ -668,7 +743,7 @@ function hitHero(st){
   if(st.immortal>0&&S.hp-d<=0&&Math.random()*100<st.immortal){d=Math.max(0,S.hp-1);blog("【不灭】道韵护身，你免死了这一击！","sys");}
   S.hp=Math.max(0,S.hp-d);
   blog(`<span class="enemy">${m.name}</span> 反击，造成 <span class="dmg">${d}</span> 点伤害！`);
-  if(st.thorn>0){const t=Math.round(d*st.thorn/100);m.hp=Math.max(0,m.hp-t);blog(`【反伤】反弹 ${t} 点伤害！`,"sys");}
+  if(st.thorn>0){const t=Math.round(d*st.thorn/100);if(t>0){m.hp=Math.max(0,m.hp-t);blog(`【反伤】反弹 ${t} 点伤害！`,"sys");}}
 }
 function fightRound(){
   if(!fight)return;
@@ -698,6 +773,7 @@ function winFight(st){
     if(t.eff==="killHeal"){const h=Math.round(st.hp*bookVal(bk)/100);S.hp=Math.min(st.hp,S.hp+h);blog(`【菩提还神谱】甘露回春，恢复 <span class="heal">${h}</span> 点生命`,"sys");}}
   if(S.abF&&S.abF.active){abyssWin();return;}
   S.kills++;
+  sessionKills++;
   if(st.devour>0)S.hp=Math.min(st.hp,S.hp+Math.round(st.hp*st.devour/100));
   const mobXp=Math.round((8+dg.rec*5.5)*(1+dg.rec*0.01)); // 经验随副本温和成长，治后期等级墙拖沓
   const xpGain=Math.round(isBoss?mobXp*8:mobXp);
@@ -758,7 +834,7 @@ function winFight(st){
       if(it.q>=8)toast(`🌌 ${QNAMES[it.q]}出世：${it.name}！`);
     else if(it.q>=4)toast(`获得${QNAMES[it.q]}装备：${it.name}`);
     }
-    if(Math.random()<0.15){S.pot++;blog("拾获【治疗药水】×1","sys");}
+    if(Math.random()<0.15){dropPotion();}
     if(Math.random()<0.03){S.stones++;blog("拾获【重铸石】×1","sys");}
     if(!S.stoneInv)S.stoneInv={};
     const stn=stoneDropType(S.dg);
@@ -793,7 +869,7 @@ function starMobWin(){ // 星宿图小怪：星宿大随机混掉+杂项
     const bqi=BOOK_Q[i-16];
     if(bqi&&Math.random()<0.03){pushStarItem("book",R(6),bqi[R(bqi.length)]);}
   }
-  if(Math.random()<0.15){S.pot++;blog("拾获【治疗药水】×1","sys");}
+  if(Math.random()<0.15){dropPotion();}
   if(Math.random()<0.03){S.stones++;blog("拾获【重铸石】×1","sys");}
   if(Math.random()<0.08){S.marrow=(S.marrow||0)+1;blog("拾获【星髓】×1","sys");} // v3.1 强化材料
   if(!S.stoneInv)S.stoneInv={};
@@ -870,11 +946,13 @@ function gainXp(v){
 /* ================= 自动刷本 ================= */
 function startFarm(){
   if(timer)return;
+  farmPotGot=0;farmPotLogAt=-1;
   blog(`▶ 开始自动刷【${DUNGEONS[S.dg].name}】……`,"sys");
   document.getElementById('btnStop').classList.remove('hidden');
   document.getElementById('hpWrap').style.display='';
   timer=setInterval(tick,900);
   tick();
+  renderAll();
 }
 function tick(){
   if(!fight){
@@ -896,7 +974,7 @@ function stopFarm(){
   fight=null;
   document.getElementById('btnStop').classList.add('hidden');
   document.getElementById('hpWrap').style.display='none';
-  updateFarmStat();
+  renderAll();
 }
 /* ================= 无尽深渊（v2.1 硬核爬塔） ================= */
 function abyssMob(floor){
@@ -935,6 +1013,7 @@ function startAbyssBattle(){
 function abyssWin(){
   const floor=S.abF.floor;
   S.kills++;
+  sessionKills++;
   const st=calcStats();
   if(st.devour>0)S.hp=Math.min(st.hp,S.hp+Math.round(st.hp*st.devour/100));
   const cap=Math.min(9,2+Math.floor(floor/3));
@@ -974,6 +1053,11 @@ function abyssGiveUp(){
 }
 function challengeBoss(){
   if(fight||timer){toast("先停止刷本再挑战 BOSS");return;}
+  const rec=DUNGEONS[S.dg].rec, bossLv=rec+5;
+  if(S.lv<bossLv-2){
+    const ok=confirm(`推荐等级 ${rec}，BOSS Lv.${bossLv}，你当前 ${S.lv} 级，确定挑战吗？失败会损失 5% 金币。`);
+    if(!ok)return;
+  }
   const st=calcStats();
   S.hp=st.hp;
   fight={mob:bossStat(S.dg),rounds:0,frozen:0,guardUsed:false};
@@ -992,13 +1076,38 @@ function renderHp(st){
   $("hpBar").style.width=Math.max(0,S.hp/st.hp*100)+"%";
 }
 function updateFarmStat(){
-  if(S.abF&&S.abF.active){$("farmStat").textContent=`深渊连战中 · 当前 第${S.abF.floor}层 · 最高 第${S.abyssBest||0}层 · 药水${S.pot}`;return;}
+  const banner=$("farmBanner"), bannerText=$("farmBannerText"), bannerSide=$("farmBannerSide");
+  const startPanel=$("startCtaPanel");
+  if(startPanel){
+    const idle=!(timer||(S.abF&&S.abF.active));
+    startPanel.classList.toggle("hidden", !idle);
+    if($("startDgName"))$("startDgName").textContent=DUNGEONS[S.dg]?DUNGEONS[S.dg].name:"废弃矿洞";
+    const hint=earlyEnhanceHint();
+    if($("startHint")){$("startHint").textContent=hint;$("startHint").classList.toggle("hidden",!hint);}
+  }
+  if(S.abF&&S.abF.active){
+    $("farmStat").textContent=`深渊连战中 · 当前 第${S.abF.floor}层 · 最高 第${S.abyssBest||0}层 · 药水${S.pot}`;
+    if(banner){banner.classList.add("on");bannerText.textContent=`刷本中… 无尽深渊 第${S.abF.floor}层`;bannerSide.textContent=`本轮击杀 ${sessionKills}`;}
+    return;
+  }
   if(S.dg>=12){ // 星宿线：无保底轨道，显示收集数
     $("farmStat").textContent=timer?`星宿副本刷本中：${DUNGEONS[S.dg].name} · 行囊 ${S.starBag.length} 件`:"未在刷本";
-    $("farmTitle").textContent=timer?`战斗日志 · ${DUNGEONS[S.dg].name}`:"战斗日志";return;}
+    $("farmTitle").textContent=timer?`战斗日志 · ${DUNGEONS[S.dg].name}`:"战斗日志";
+    if(banner){
+      banner.classList.toggle("on",!!timer);
+      bannerText.textContent=timer?`刷本中… ${DUNGEONS[S.dg].name}`:"未在刷本";
+      bannerSide.textContent=timer?`本轮击杀 ${sessionKills}`:"";
+    }
+    return;
+  }
   const p=S.pityP[S.dg]||0, o=S.pityO[S.dg]||0;
   $("farmStat").textContent=timer?`刷本中：${DUNGEONS[S.dg].name} · 紫保底 ${p}/${PITY_PURPLE(S.dg)} · 橙保底 ${o}/${PITY_ORANGE(S.dg)}`:"未在刷本";
   $("farmTitle").textContent=timer?`战斗日志 · ${DUNGEONS[S.dg].name}`:"战斗日志";
+  if(banner){
+    banner.classList.toggle("on",!!timer);
+    bannerText.textContent=timer?`刷本中… ${DUNGEONS[S.dg].name}`:"未在刷本";
+    bannerSide.textContent=timer?`本轮击杀 ${sessionKills}`:pityRemainText(S.dg);
+  }
 }
 function renderDungeons(){
   $("dgList").innerHTML=DUNGEONS.slice(0,12).map((d,i)=>{
@@ -1012,7 +1121,7 @@ function renderDungeons(){
       </div>
       <div class="row" style="justify-content:space-between; margin-top:4px;">
         <span class="pity">紫保底 ${p}/${PITY_PURPLE(i)} · 橙 ${o}/${PITY_ORANGE(i)} ${d.qBonus?`<span class="badge">高品质UP</span>`:""}${S.bossKilled[i]?`<span class="badge">已首杀</span>`:""}</span>
-        ${locked?"":`<button class="${cur?'':'primary'}" onclick="selectDg(${i})">${cur?'当前副本':'前往'}</button>`}
+        ${locked?"":`<button class="${cur&&!timer?'primary':cur?'':'primary'}" onclick="selectDg(${i})">${cur?(timer?'刷本中':'开始刷本'):'前往'}</button>`}
       </div>
     </div>`;
   }).join("");
@@ -1038,7 +1147,7 @@ function renderStarMaps(){
       <div class="head"><b>${un?'':'[锁] '}${d.name}</b><span class="cmp">推荐 Lv.${d.rec}</span></div>
       <div class="row" style="justify-content:space-between; margin-top:4px;">
         <span class="pity">${seg}${S.bossKilled[i]?` <span class="badge">已首杀</span>`:""}</span>
-        ${un?`<button class="${cur?'':'primary'}" onclick="selectStarDg(${i})">${cur?'当前副本':'前往'}</button>`:lockHint}
+        ${un?`<button class="${cur&&!timer?'primary':cur?'':'primary'}" onclick="selectStarDg(${i})">${cur?(timer?'刷本中':'开始刷本'):'前往'}</button>`:lockHint}
       </div></div>`;
     (i<16?poolCards:bdCards).push(card);
   }
@@ -1230,6 +1339,7 @@ function drawEnhance(it){
     mid+=`<div class="affix" style="color:var(--ink)">◆ 下一级：+${e+1} → 全产出 ×${nb.toFixed(2)}</div>
       <div class="cmp">${e>=10?`成功率 <b class="down">${Math.round(ENH_RATE[e]*100)}%</b>——失败掉 1 级，赌狗有风险！`:`成功率 <b class="up">100%</b>（+10 之内必成）`}</div>
       <div class="cmp">费用：金币 <b>${c.gold}</b> · 星髓 ×${c.marrow}（库存 ${S.marrow||0}）</div>
+      ${earlyEnhanceHint()?`<div class="hint">${earlyEnhanceHint()}</div>`:""}
       <button class="primary" onclick="doEnhance()">强 化（+1）</button>
       ${e<10?`<button onclick="enhanceTo10()">一键强化到 +10（必成段）</button>`:""}`;
   }
@@ -1337,6 +1447,12 @@ function renderHero(){
   }
   $("pPower").textContent=st.power;
   $("pKills").textContent=S.kills;
+  const pityTxt=pityRemainText(S.dg);
+  if($("heroPity"))$("heroPity").textContent=pityTxt;
+  if($("bagPity"))$("bagPity").textContent=pityTxt;
+  const hint=earlyEnhanceHint();
+  if($("heroHint")){$("heroHint").textContent=hint;$("heroHint").classList.toggle("hidden",!hint);}
+  if($("bagHint")){$("bagHint").textContent=hint;$("bagHint").classList.toggle("hidden",!hint);}
   $("pPot").textContent=S.pot;
   $("pGold").textContent=S.gold;
   $("pStones").textContent=S.stones||0;
@@ -1364,7 +1480,12 @@ function renderBag(){
       <div class="nm ${QCOLOR[it.q]}">${it.name} <span class="cmp">[${it.slot}·${QNAMES[it.q]}·Lv.${it.lvl}${it.lvl>S.lv+10?`·需Lv.${it.lvl-10}`:''}]</span></div>
     </div>`).join(""):"<p class='cmp'>背包空空，去刷副本吧！</p>";
 }
-function renderLog(){$("battleLog").innerHTML=S.log.join("");$("battleLog").scrollTop=1e6;}
+function renderLog(){
+  $("battleLog").innerHTML=S.log.join("");
+  const last=$("battleLog").lastElementChild;
+  if(last)last.classList.add("log-new");
+  $("battleLog").scrollTop=1e6;
+}
 function renderAll(){renderDungeons();renderStarMaps();renderHero();renderSlots();renderStarSlots();renderBag();renderHp();updateFarmStat();}
 /* ================= 装备详情弹窗 ================= */
 function affixHtml(it){
@@ -1449,6 +1570,7 @@ window.selectDg=i=>{
   startFarm();
 };
 /* ================= 其他操作 ================= */
+$("btnStart").onclick=()=>{if(S.abF&&S.abF.active)return;startFarm();};
 $("btnStop").onclick=()=>{
   if(S.abF&&S.abF.active){abyssGiveUp();return;}
   stopFarm();blog("—— 停止刷本。","sys");};
@@ -1467,10 +1589,31 @@ $("btnBuyPot").onclick=()=>{
 };
 $("btnSave").onclick=()=>{autosave();toast("已保存");};
 $("btnWipe").onclick=()=>{if(confirm("确定删档重来？")){stopFarm();localStorage.removeItem("bzyz_v2_save");newGame();S.hp=calcStats().hp;blog("新的冒险开始了……","sys");renderAll();}};
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));
-  b.classList.add("on");
-  ["dungeon","star","hero","bag"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+function isWideLayout(){return window.matchMedia("(min-width:1100px)").matches;}
+function applyTab(tab){
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
+  const wide=isWideLayout();
+  document.body.classList.toggle("wide",wide);
+  if(wide&&tab!=="star"){
+    $("layoutMain").classList.remove("hidden");
+    $("tab-star").classList.add("hidden");
+    $("tab-dungeon").classList.remove("hidden");
+    $("tab-hero").classList.remove("hidden");
+    $("tab-bag").classList.remove("hidden");
+    if(tab==="hero"||tab==="bag")$("tab-"+tab).scrollIntoView({behavior:"smooth",block:"start"});
+  }else if(tab==="star"){
+    $("layoutMain").classList.add("hidden");
+    $("tab-star").classList.remove("hidden");
+  }else{
+    $("layoutMain").classList.remove("hidden");
+    $("tab-star").classList.add("hidden");
+    ["dungeon","hero","bag"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==tab));
+  }
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>applyTab(b.dataset.tab));
+window.addEventListener("resize",()=>{
+  const on=document.querySelector(".tabs button.on");
+  applyTab(on?on.dataset.tab:"dungeon");
 });
 /* ================= 词条重铸（洗练 v2.1a） ================= */
 function rwCost(it){
@@ -1791,10 +1934,12 @@ function load(){
 }
 function toast(m){const t=$("toast");t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,1800);}
 /* ================= 启动 ================= */
-if(!load()){newGame();blog("欢迎来到《爆装勇者》v3.0！点击副本列表中的【前往】开始自动刷怪吧！","sys");}
+const isNewGame=!load();
+if(isNewGame){newGame();blog("欢迎来到《爆装勇者》v3.0！点【开始刷本】即可自动刷当前副本。首次进入会自动开始刷【废弃矿洞】。","sys");}
 checkPet();checkTitles();checkStarUnlock();if(S.cosmetics&&S.cosmetics.theme)applyTheme(S.cosmetics.theme);
 const st0=calcStats();if(!S.hp||S.hp>st0.hp)S.hp=st0.hp;
-renderAll();renderLog();
+renderAll();renderLog();applyTab("dungeon");
+if(isNewGame)startFarm();
 </script>
 </body>
 </html>
